@@ -1,6 +1,10 @@
 
 
+import hashlib
+import itertools
+import os
 import sys
+import tempfile
 import unicodedata
 
 ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -137,6 +141,129 @@ def vigenere_casser_auto(c, l_min=2, l_max=10):
     return cle, longueur
 
 
+# ---------- RSA jouet (TP3 Partie A) ----------
+def puissance_mod(m, e, n):
+    """Calcule (m ** e) mod n a la main sans pow() ni bibliotheque RSA."""
+    if n <= 0:
+        raise ValueError("Le module n doit etre strictement positif.")
+    if e < 0:
+        raise ValueError("L'exposant doit etre positif ou nul.")
+    r = 1
+    m = m % n
+    for _ in range(e):
+        r = (r * m) % n
+    return r
+
+
+def rsa_verifier_e(e, phi):
+    """Verifie qu'aucun nombre de 2 a e ne divise a la fois e et phi."""
+    if e <= 1:
+        raise ValueError("L'exposant public e doit etre superieur a 1.")
+    for k in range(2, e + 1):
+        if e % k == 0 and phi % k == 0:
+            raise ValueError(f"e={e} et phi={phi} partagent le diviseur {k}.")
+
+
+def rsa_trouver_d(e, phi):
+    """Cherche d = 1, 2, 3... tel que (e * d) mod phi == 1."""
+    d = 1
+    while (e * d) % phi != 1:
+        d += 1
+        if d >= phi:
+            raise ValueError("Impossible de trouver d pour ce couple (e, phi).")
+    return d
+
+
+def rsa_fabriquer_cles(p, q, e):
+    """Calcule (n, phi, d) a partir de p, q et e."""
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    rsa_verifier_e(e, phi)
+    d = rsa_trouver_d(e, phi)
+    return n, phi, d
+
+
+def rsa_chiffrer_nombre(m, e, n):
+    """Chiffre un entier m avec la cle publique (n, e)."""
+    return puissance_mod(m, e, n)
+
+
+def rsa_dechiffrer_nombre(c, d, n):
+    """Dechiffre un entier c avec la cle privee (n, d)."""
+    return puissance_mod(c, d, n)
+
+
+def rsa_chiffrer_mot(mot, e, n):
+    """Chiffre chaque lettre A-Z d'un mot separement (A=0..Z=25, n > 25)."""
+    if n <= 25:
+        raise ValueError("Il faut n > 25 pour chiffrer des lettres A..Z.")
+    mot_norm = normaliser_texte(mot)
+    if not mot_norm or any(ch not in ALPHA for ch in mot_norm):
+        raise ValueError("Le mot ne doit contenir que des lettres A-Z.")
+    return [rsa_chiffrer_nombre(ALPHA.index(ch), e, n) for ch in mot_norm]
+
+
+def rsa_dechiffrer_mot(nombres, d, n):
+    """Dechiffre une suite d'entiers en lettres A-Z (A=0..Z=25, n > 25)."""
+    if n <= 25:
+        raise ValueError("Il faut n > 25 pour dechiffrer des lettres A..Z.")
+    lettres = []
+    for bloc in nombres:
+        m = rsa_dechiffrer_nombre(bloc, d, n)
+        if not 0 <= m < 26:
+            raise ValueError(f"Valeur dechiffree hors alphabet A..Z : {m}")
+        lettres.append(ALPHA[m])
+    return "".join(lettres)
+
+
+def rsa_factoriser(n):
+    """Trouve les facteurs p et q de n en essayant les diviseurs 2, 3, 4..."""
+    for diviseur in range(2, n):
+        if n % diviseur == 0:
+            return diviseur, n // diviseur
+    raise ValueError(f"Aucun diviseur trouve pour n={n}.")
+
+
+def rsa_casser(n, e, nombres):
+    """Casse RSA jouet a partir de (n, e) : factorise n, calcule phi et d, puis dechiffre."""
+    p, q = rsa_factoriser(n)
+    _, phi, d = rsa_fabriquer_cles(p, q, e)
+    mot = rsa_dechiffrer_mot(nombres, d, n)
+    return p, q, phi, d, mot
+
+
+# ---------- Empreintes SHA-256 (TP3 Partie B) ----------
+def sha256_texte(texte):
+    """Calcule l'empreinte SHA-256 hexadecimale d'un texte UTF-8."""
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()
+
+
+def sha256_fichier(chemin):
+    """Calcule l'empreinte SHA-256 hexadecimale d'un fichier lu par blocs binaires."""
+    empreinte = hashlib.sha256()
+    with open(chemin, "rb") as fichier:
+        for bloc in iter(lambda: fichier.read(65536), b""):
+            empreinte.update(bloc)
+    return empreinte.hexdigest()
+
+
+def sha256_comparer_fichiers(chemin1, chemin2):
+    """Compare deux fichiers via SHA-256 : retourne (identiques, hash1, hash2)."""
+    h1 = sha256_fichier(chemin1)
+    h2 = sha256_fichier(chemin2)
+    return h1 == h2, h1, h2
+
+
+def sha256_bruteforce_4lettres(empreinte):
+    """Teste AAAA..ZZZZ jusqu'a trouver le mot de passe ayant l'empreinte SHA-256 donnee."""
+    cible = empreinte.strip().lower()
+    for comb in itertools.product(ALPHA, repeat=4):
+        candidat = "".join(comb)
+        if sha256_texte(candidat) == cible:
+            return candidat
+    raise ValueError("Mot de passe de 4 lettres introuvable pour cette empreinte.")
+
+
 # ---------- Tests de l'enonce ----------
 def tests():
     assert cesar_chiffrer("BONJOUR", 3) == "ERQMRXU"
@@ -157,6 +284,32 @@ def tests():
     assert vigenere_dechiffrer("EWI C W'IEZPG, 14S", "Clé") == "CLE A L'ECOLE, 14H"
     assert vigenere_casser(CHAL2_TEXTE, 7) == "IBYJOLP"
     assert vigenere_casser_auto(BONUS_TEXTE, 2, 10) == ("VIWCT", 5)
+
+    # Tests TP3 (RSA jouet et empreintes SHA-256)
+    assert rsa_fabriquer_cles(5, 11, 3) == (55, 40, 27)
+    assert rsa_chiffrer_nombre(9, 3, 55) == 14
+    assert rsa_dechiffrer_nombre(14, 27, 55) == 9
+    assert rsa_chiffrer_mot("BSD", 3, 55) == [1, 2, 27]
+    assert rsa_dechiffrer_mot([1, 2, 27], 27, 55) == "BSD"
+    assert rsa_fabriquer_cles(61, 53, 17) == (3233, 3120, 2753)
+    assert rsa_chiffrer_nombre(65, 17, 3233) == 2790
+    assert rsa_dechiffrer_nombre(2790, 2753, 3233) == 65
+
+    assert sha256_texte("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert sha256_texte("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert sha256_texte("BSD") == "49d9777da612e1f4e9269fa9f93ea324a66f9dcc7722ad812de124ef3f266d93"
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        f1 = os.path.join(tmpdir, "a.txt")
+        f2 = os.path.join(tmpdir, "b.txt")
+        f3 = os.path.join(tmpdir, "c.txt")
+        for chemin, contenu in [(f1, b"CryptoBox"), (f2, b"CryptoBox"), (f3, b"CryptoBox!")]:
+            with open(chemin, "wb") as f:
+                f.write(contenu)
+        ident1, _, _ = sha256_comparer_fichiers(f1, f2)
+        ident2, _, _ = sha256_comparer_fichiers(f1, f3)
+        assert ident1 is True
+        assert ident2 is False
     print("Tous les tests passent.")
 
 
@@ -289,30 +442,88 @@ def challenge_tp2():
     print("Extrait Bonus               :", clair_bonus.replace("\n", " ")[:120], "...")
 
 
+def challenge_tp3():
+    print("\n--- TP3 Challenge groupe 14 ---")
+    c1 = [9540, 20027, 16810, 16810, 29762, 9629, 9629, 4838]
+    flag1 = rsa_dechiffrer_mot(c1, 9587, 31861)
+    print("Challenge 1 (Flag RSA)       :", flag1, f"-> BSD{{{flag1}}}")
+
+    c2 = [6650, 14484, 4129, 34406, 8903, 4129, 35818, 3072]
+    p2, q2, phi2, d2, flag2 = rsa_casser(40723, 17, c2)
+    print(f"Challenge 2 (p={p2}, q={q2}, phi={phi2}, d={d2}) : {flag2} -> BSD{{{flag2}}}")
+
+    empreinte_bonus = "96aa0238b82ce30296bb537b4f887a6263e16586bd724e5ff3dd5ab1c683d69c"
+    mdp_bonus = sha256_bruteforce_4lettres(empreinte_bonus)
+    print("Bonus (mot de passe SHA-256) :", mdp_bonus, f"-> BSD{{{mdp_bonus}}}")
+
+
 def menu_interactif():
-    """Interface en ligne de commande pour tester Vigenere et le casseur sur tout texte."""
-    print("=== CryptoBox CLI (TP2 Vigenere) ===")
-    print("1. Chiffrer (Vigenere)")
-    print("2. Dechiffrer (Vigenere)")
-    print("3. Casser (longueur L connue)")
-    print("4. Casser automatiquement (L = 2..10)")
-    choix = input("Choix (1-4) : ").strip()
-    texte = input("Texte : ")
-    if choix == "1":
+    """Interface en ligne de commande pour utiliser CryptoBox (TP2 et TP3)."""
+    print("=== CryptoBox CLI (TP2 & TP3) ===")
+    print("1. Vigenere - Chiffrer")
+    print("2. Vigenere - Dechiffrer")
+    print("3. Vigenere - Casser (longueur L connue)")
+    print("4. Vigenere - Casser automatiquement (L = 2..10)")
+    print("5. RSA jouet - Fabriquer cles (p, q, e)")
+    print("6. RSA jouet - Chiffrer un mot")
+    print("7. RSA jouet - Dechiffrer des nombres")
+    print("8. RSA jouet - Casser cle publique (n, e)")
+    print("9. SHA-256 - Empreinte d'un texte")
+    print("10. SHA-256 - Empreinte d'un fichier")
+    print("11. SHA-256 - Comparer deux fichiers")
+    print("12. SHA-256 - Brute-force mot de passe 4 lettres")
+    choix = input("Choix (1-12) : ").strip()
+    if choix in ("1", "2"):
+        texte = input("Texte : ")
         cle = input("Cle : ")
-        print("Resultat :", vigenere_chiffrer(texte, cle))
-    elif choix == "2":
-        cle = input("Cle : ")
-        print("Resultat :", vigenere_dechiffrer(texte, cle))
+        fn = vigenere_chiffrer if choix == "1" else vigenere_dechiffrer
+        print("Resultat :", fn(texte, cle))
     elif choix == "3":
+        texte = input("Texte chiffre : ")
         longueur = int(input("Longueur L : "))
         cle = vigenere_casser(texte, longueur)
         print("Cle trouvee :", cle)
         print("Texte       :", vigenere_dechiffrer(texte, cle))
     elif choix == "4":
+        texte = input("Texte chiffre : ")
         cle, longueur = vigenere_casser_auto(texte)
         print(f"Longueur : {longueur}, Cle : {cle}")
         print("Texte    :", vigenere_dechiffrer(texte, cle))
+    elif choix == "5":
+        p = int(input("p : "))
+        q = int(input("q : "))
+        e = int(input("e : "))
+        n, phi, d = rsa_fabriquer_cles(p, q, e)
+        print(f"n={n}, phi={phi}, d={d}")
+    elif choix == "6":
+        mot = input("Mot (A-Z) : ")
+        e = int(input("e : "))
+        n = int(input("n : "))
+        print("Chiffre :", " ".join(str(x) for x in rsa_chiffrer_mot(mot, e, n)))
+    elif choix == "7":
+        nombres = [int(x) for x in input("Nombres separes par des espaces : ").split()]
+        d = int(input("d : "))
+        n = int(input("n : "))
+        print("Dechiffre :", rsa_dechiffrer_mot(nombres, d, n))
+    elif choix == "8":
+        n = int(input("n : "))
+        e = int(input("e : "))
+        nombres = [int(x) for x in input("Nombres separes par des espaces : ").split()]
+        p, q, phi, d, mot = rsa_casser(n, e, nombres)
+        print(f"p={p}, q={q}, phi={phi}, d={d} -> {mot}")
+    elif choix == "9":
+        print("SHA-256 :", sha256_texte(input("Texte : ")))
+    elif choix == "10":
+        print("SHA-256 :", sha256_fichier(input("Chemin du fichier : ").strip()))
+    elif choix == "11":
+        c1 = input("Fichier 1 : ").strip()
+        c2 = input("Fichier 2 : ").strip()
+        identiques, h1, h2 = sha256_comparer_fichiers(c1, c2)
+        print(f"Fichier 1 : {h1}")
+        print(f"Fichier 2 : {h2}")
+        print("Resultat  :", "Fichiers identiques" if identiques else "Fichiers modifies / differents")
+    elif choix == "12":
+        print("Mot de passe :", sha256_bruteforce_4lettres(input("Empreinte SHA-256 : ")))
 
 
 if __name__ == "__main__":
@@ -322,4 +533,5 @@ if __name__ == "__main__":
         tests()
         challenge()
         challenge_tp2()
+        challenge_tp3()
         print("Fin du programme.")

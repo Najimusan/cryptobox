@@ -429,32 +429,46 @@ MPTX MMJFNN."""
 def challenge_tp2():
     print("\n--- TP2 Challenge groupe 14 ---")
     flag1 = vigenere_dechiffrer("RLCIVGBR", "QCMCRTQTQQ")
-    print("Challenge 1 (flag Vigenere) :", flag1, f"-> BSD{{{flag1}}}")
+    print("Challenge 1 (cle=QCMCRTQTQQ, msg=RLCIVGBR) :", flag1, f"-> BSD{{{flag1}}}")
 
+    lettres2 = _extraire_lettres(CHAL2_TEXTE)
+    cols_max = [max(ALPHA, key=lettres2[j::7].count) for j in range(7)]
     cle2 = vigenere_casser(CHAL2_TEXTE, 7)
     clair2 = vigenere_dechiffrer(CHAL2_TEXTE, cle2)
-    print("Challenge 2 (cle, L=7)      :", cle2, f"-> BSD{{{cle2}}}")
-    print("Extrait Challenge 2         :", clair2.replace("\n", " ")[:120], "...")
+    print(f"Challenge 2 (L=7) : max par colonne={''.join(cols_max)} (suppose 'E') -> cle={cle2} -> BSD{{{cle2}}}")
+    print("Extrait Challenge 2 :", clair2.replace("\n", " ")[:110], "...")
 
+    lettres_b = _extraire_lettres(BONUS_TEXTE)
+    ics = {l: _indice_coincidence_moyen(lettres_b, l) for l in range(2, 11)}
+    ic_resume = " | ".join(f"L={l}:{ics[l]:.4f}" for l in range(2, 11))
     cle_bonus, longueur_bonus = vigenere_casser_auto(BONUS_TEXTE, 2, 10)
     clair_bonus = vigenere_dechiffrer(BONUS_TEXTE, cle_bonus)
-    print(f"Bonus (longueur={longueur_bonus})          : {cle_bonus} -> BSD{{{cle_bonus}}}")
-    print("Extrait Bonus               :", clair_bonus.replace("\n", " ")[:120], "...")
+    print(f"Bonus IC (L=2..10)  : {ic_resume}")
+    print(f"Bonus retenu (plus petit L={longueur_bonus}) : cle={cle_bonus} -> BSD{{{cle_bonus}}}")
+    print("Extrait Bonus       :", clair_bonus.replace("\n", " ")[:110], "...")
 
 
 def challenge_tp3():
     print("\n--- TP3 Challenge groupe 14 ---")
     c1 = [9540, 20027, 16810, 16810, 29762, 9629, 9629, 4838]
+    blocs1 = [rsa_dechiffrer_nombre(x, 9587, 31861) for x in c1]
     flag1 = rsa_dechiffrer_mot(c1, 9587, 31861)
-    print("Challenge 1 (Flag RSA)       :", flag1, f"-> BSD{{{flag1}}}")
+    detail1 = " ".join(f"{c}->{m}({ALPHA[m]})" for c, m in zip(c1, blocs1))
+    print(f"Challenge 1 (n=31861, d=9587) : {detail1}")
+    print(f"Flag RSA : {flag1} -> BSD{{{flag1}}}")
 
     c2 = [6650, 14484, 4129, 34406, 8903, 4129, 35818, 3072]
     p2, q2, phi2, d2, flag2 = rsa_casser(40723, 17, c2)
-    print(f"Challenge 2 (p={p2}, q={q2}, phi={phi2}, d={d2}) : {flag2} -> BSD{{{flag2}}}")
+    blocs2 = [rsa_dechiffrer_nombre(x, d2, 40723) for x in c2]
+    detail2 = " ".join(f"{c}->{m}({ALPHA[m]})" for c, m in zip(c2, blocs2))
+    print(f"Challenge 2 (n=40723, e=17) : p={p2}, q={q2}, phi={phi2}, d={d2}")
+    print(f"Dechiffrement : {detail2}")
+    print(f"Flag casse RSA : {flag2} -> BSD{{{flag2}}}")
 
     empreinte_bonus = "96aa0238b82ce30296bb537b4f887a6263e16586bd724e5ff3dd5ab1c683d69c"
     mdp_bonus = sha256_bruteforce_4lettres(empreinte_bonus)
-    print("Bonus (mot de passe SHA-256) :", mdp_bonus, f"-> BSD{{{mdp_bonus}}}")
+    essais = sum(ALPHA.index(ch) * (26 ** (3 - i)) for i, ch in enumerate(mdp_bonus)) + 1
+    print(f"Bonus SHA-256 ({empreinte_bonus[:16]}...) : trouve apres {essais} essais -> {mdp_bonus} -> BSD{{{mdp_bonus}}}")
 
 
 def menu_interactif():

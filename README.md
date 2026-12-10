@@ -72,3 +72,29 @@ Implémenté avec la bibliothèque standard Python `hashlib` :
 - **Challenge 1 (Flag RSA, `n = 31861`, `d = 9587`)** : `YZRRNVVO` (`BSD{YZRRNVVO}`)
 - **Challenge 2 (Flag casse RSA, `n = 40723 = 193 × 211`, `e = 17`, `d = 30833`)** : `NJUFCUWH` (`BSD{NJUFCUWH}`)
 - **Bonus (mot de passe SHA-256)** : `CMUB` (`BSD{CMUB}`)
+
+## Captures d'écran (démonstration pas à pas)
+
+### TP3 · Partie A : RSA jouet et casse RSA (Groupe 14)
+
+Déchiffrement lettre par lettre (`m = c^d mod n` via `puissance_mod`, sans `pow`), puis factorisation de `n = 40723` en `193 × 211`, calcul de `φ = 40320`, inversion modulaire `d = 30833`, et test interactif `--cli` :
+
+![Capture TP3 Partie A - RSA jouet et casse RSA](screenshots/tp3_rsa.png)
+
+### TP3 · Partie B : Empreintes SHA-256 et brute-force Bonus (Groupe 14)
+
+Calcul d'empreintes SHA-256 de textes, comparaison de deux fichiers (identiques vs modifiés), recherche par force brute de `AAAA` à `ZZZZ` (`43786` essais → `CMUB`) et exécution complète des tests unitaires :
+
+![Capture TP3 Partie B - SHA-256 et brute-force Bonus](screenshots/tp3_sha256.png)
+
+### TP2 · Vigenère et casseur automatique (Groupe 14)
+
+Normalisation sans accents, déchiffrement du Challenge 1, analyse des fréquences par colonne (`L = 7` → `IBYJOLP`), calcul de l'indice de coïncidence pour `L = 2..10` (`L = 5` retenu → `VIWCT`) et mode interactif `--cli` :
+
+![Capture TP2 - Vigenere et casseur](screenshots/tp2_vigenere.png)
+
+### TP1 · Brique 1 : message à trois couches (Binôme 14)
+
+Retrait successif de la transposition (`TIGRE`), de la substitution, puis force brute César (`k = 1..25`) mettant en évidence `k = 24 → SERPENTSBB` :
+
+![Capture TP1 - Message a trois couches](screenshots/tp1_couches.png)

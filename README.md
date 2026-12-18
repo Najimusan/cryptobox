@@ -4,7 +4,7 @@ Outil de cryptographie réalisé en Python (sans bibliothèque de cryptographie 
 
 ## Lancer l'outil
 
-Prérequis : Python 3.8+ (aucune dépendance externe requise pour les TP1, TP2 et TP3).
+Prérequis : Python 3.8+ (aucune dépendance externe requise pour les TP1, TP2 et TP3 ; `opencv-python` et `numpy` pour le TP4).
 
 ### Exécution des tests et vérifications
 
@@ -149,3 +149,82 @@ Utilise la bibliothèque standard `hashlib` :
 ### TP1 · Brique 1 : César, substitution et transposition
 
 ![Capture TP1 - Brique 1](screenshots/tp1_couches.png)
+
+---
+
+## TP4 · L'interro a fuité (`tp4_enquete.py`)
+
+### Lancer l'enquête
+
+Prérequis : `pip install opencv-python numpy`. Placez la trace dans `tp4_images/trace.png` et les empreintes des suspects dans `tp4_images/suspects/` (avec un éventuel `cles.json` associant nom de fichier, team et clé), puis lancez :
+
+```bash
+python tp4_enquete.py
+# Ou pour masquer le code extrait dans la sortie terminal (capture publique) :
+python tp4_enquete.py --masquer-flag
+```
+
+### Fonctionnement et méthode de score
+
+1. **Chargement Unicode & déduplication** (`_lire_image`, `charger_suspects`) : lit les images en niveaux de gris via `cv2.imdecode`, ignore les traces `300×300` provenant d'autres équipes, et déduplique les empreintes identiques par **SHA-256** puis par couple `(Team, clé)` (privilégiant la résolution native `560×440`).
+2. **Corrélation normalisée OpenCV** (`score_et_position`) : applique exactement l'algorithme de l'énoncé — redimensionnement `fx=0.5, fy=0.5`, rotations de `-60°` à `+60°` par pas de `3°` (`borderMode=BORDER_REPLICATE`), découpage du centre de la trace, puis `cv2.matchTemplate(e, centre, cv2.TM_CCOEFF_NORMED)`.
+3. **Décision par seuil (`0.60`)** : si le meilleur score dépasse `0.60`, la clé du suspect sert à déchiffrer le message volé avec `vigenere_dechiffrer` (importé depuis `cryptobox.py`). Sinon, le cas est classé comme *faux doigt* (`INCONNU`).
+4. **Annotation automatique** (`annoter_coupable`) : sauvegarde une planche côte à côte montrant la zone exacte détectée sur l'empreinte du coupable et la trace tournée à l'angle optimal.
+
+### Tableau de tous les scores (seuil utilisé : `0.60`)
+
+Sur les **34 empreintes uniques complètes** collectées (les `3` traces `300×300` d'autres équipes ont été exclues) :
+
+| # | Team | Clé Vigenère | Score (`TM_CCOEFF_NORMED`) | Angle | Statut |
+|---:|---|---|---:|---:|---|
+| 1 | **Team 15** | **MUSCADE** | **0.6752** | **-30°** | **COUPABLE (> 0.60)** |
+| 2 | Team 3 | TAMARIN | 0.3529 | -24° | - |
+| 3 | Team 45 | MELEZE | 0.3090 | -21° | - |
+| 4 | Team 23 | CERISIER | 0.3076 | -24° | - |
+| 5 | Team ? | ACACIA | 0.3022 | -30° | - |
+| 6 | Team 49 | PIMENT | 0.2982 | -27° | - |
+| 7 | Team 42 | SEQUOIA | 0.2949 | -9° | - |
+| 8 | Team 13 | GINGEMBRE | 0.2845 | -39° | - |
+| 9 | Team 14 | VANILLE | 0.2827 | -18° | - |
+| 10 | Team 18 | BASILIC | 0.2793 | -39° | - |
+| 11 | Team 24 | NOYER | 0.2737 | +15° | - |
+| 12 | Team ? | MIMOSA | 0.2687 | -45° | - |
+| 13 | Team 40 | PEUPLIER | 0.2659 | -24° | - |
+| 14 | Team ? | POIVRIER | 0.2649 | +3° | - |
+| 15 | Team 9 | CANNELLE | 0.2633 | -54° | - |
+| 16 | Team ? | OLIVIER | 0.2620 | -57° | - |
+| 17 | Team 2 | SAFRAN | 0.2619 | -60° | - |
+| 18 | Team 52 | ANIS | 0.2602 | -39° | - |
+| 19 | Team 29 | LILAS | 0.2595 | -24° | - |
+| 20 | Team 7 | NOISETTE | 0.2568 | -57° | - |
+| 21 | Team 19 | ORANGER | 0.2517 | +33° | - |
+| 22 | Team 21 | AMANDE | 0.2480 | -42° | - |
+| 23 | Team 35 | ORCHIDEE | 0.2462 | -24° | - |
+| 24 | Team 17 | ROMARIN | 0.2462 | -15° | - |
+| 25 | Team 11 | FIGUIER | 0.2445 | -48° | - |
+| 26 | Team 27 | COTON | 0.2417 | -60° | - |
+| 27 | Team 26 | MYRTILLE | 0.2369 | +30° | - |
+| 28 | Team 10 | LAVANDE | 0.2328 | 0° | - |
+| 29 | Team 5 | MENTHE | 0.2303 | -60° | - |
+| 30 | Team ? | SAPIN | 0.2291 | -30° | - |
+| 31 | Team ? | JASMIN | 0.2277 | -48° | - |
+| 32 | Team 38 | ERABLE | 0.2163 | -57° | - |
+| 33 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
+| 34 | Team 34 | GLYCINE | 0.2038 | +30° | - |
+
+*Remarque sur le score (`0.6752`)* : avec la fonction officielle (`fx=0.5`, pas de `3°`), le meilleur angle testé est `-30°` (`0.6752`). L'angle réel de la trace se situe autour de `-31°` / `-32°` : à pas fin (`0.5°`, `fx=0.5`), le score monte à **`0.7479`**, et en pleine résolution (`fx=1.0`, `-32°`), à **`0.8149`**, ce qui confirme la correspondance et explique les écarts de scores entre équipes selon la rotation, le flou et la résolution.
+
+### Analyse des pièges (faux jumeau / faux doigt)
+
+- **Pas de piège du *faux doigt*** : l'empreinte de **Team 15 (`MUSCADE`)** dépasse nettement le seuil `0.60` (`0.6752` avec la fonction officielle, `0.8149` en pleine résolution) et sa clé déchiffre le message volé en une phrase française cohérente se terminant par `LE CODE EST ...` *(flag soumis sur BSD.lab, masqué ici)*.
+- **Risque de *faux jumeau* / ressemblance visuelle** : toutes les empreintes de la promo partagent la même structure synthétique globale (boucle ovale centrale, delta inférieur gauche, micro-trous), ce qui rend la comparaison à l'œil nu trompeuse. Le score normalisé `TM_CCOEFF_NORMED` sépare nettement le coupable (`0.6752`) du 2e suspect le plus proche (**Team 3 · `TAMARIN`**, `0.3529`, soit un écart de `0.3223`). *(Si d'autres carnets ou le fichier de police ajoutent de nouvelles équipes avant la clôture, le script peut être relancé pour vérifier la présence éventuelle d'un faux jumeau plus proche de `0.60`.)*
+
+### Bonus · Empreinte du coupable annotée
+
+La zone verte (`x=166, y=178, 150×150 px`) indique l'emplacement exact où le patch central de la trace (tournée de `-30°`) a été prélevé sur l'empreinte de **Team 15 (`MUSCADE`)** :
+
+![Empreinte annotée du coupable - Team 15](screenshots/tp4_coupable_annote.png)
+
+### Capture d'exécution du script TP4 (flag masqué)
+
+![Capture exécution TP4](screenshots/tp4_enquete.png)

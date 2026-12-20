@@ -173,7 +173,7 @@ python tp4_enquete.py --masquer-flag
 
 ### Tableau de tous les scores (seuil utilisé : `0.60`)
 
-Sur les **34 empreintes uniques complètes** collectées (les `3` traces `300×300` d'autres équipes ont été exclues) :
+Sur les **48 empreintes uniques complètes** collectées via Discord et le dossier Google Drive partagé de la promo (les `3` traces `300×300` d'autres équipes et les doublons comme `MELEZ.png` ont été exclus) :
 
 | # | Team | Clé Vigenère | Score (`TM_CCOEFF_NORMED`) | Angle | Statut |
 |---:|---|---|---:|---:|---|
@@ -184,35 +184,51 @@ Sur les **34 empreintes uniques complètes** collectées (les `3` traces `300×3
 | 5 | Team ? | ACACIA | 0.3022 | -30° | - |
 | 6 | Team 49 | PIMENT | 0.2982 | -27° | - |
 | 7 | Team 42 | SEQUOIA | 0.2949 | -9° | - |
-| 8 | Team 13 | GINGEMBRE | 0.2845 | -39° | - |
-| 9 | Team 14 | VANILLE | 0.2827 | -18° | - |
-| 10 | Team 18 | BASILIC | 0.2793 | -39° | - |
-| 11 | Team 24 | NOYER | 0.2737 | +15° | - |
-| 12 | Team ? | MIMOSA | 0.2687 | -45° | - |
-| 13 | Team 40 | PEUPLIER | 0.2659 | -24° | - |
-| 14 | Team ? | POIVRIER | 0.2649 | +3° | - |
-| 15 | Team 9 | CANNELLE | 0.2633 | -54° | - |
-| 16 | Team ? | OLIVIER | 0.2620 | -57° | - |
-| 17 | Team 2 | SAFRAN | 0.2619 | -60° | - |
-| 18 | Team 52 | ANIS | 0.2602 | -39° | - |
-| 19 | Team 29 | LILAS | 0.2595 | -24° | - |
-| 20 | Team 7 | NOISETTE | 0.2568 | -57° | - |
-| 21 | Team 19 | ORANGER | 0.2517 | +33° | - |
-| 22 | Team 21 | AMANDE | 0.2480 | -42° | - |
-| 23 | Team 35 | ORCHIDEE | 0.2462 | -24° | - |
-| 24 | Team 17 | ROMARIN | 0.2462 | -15° | - |
-| 25 | Team 11 | FIGUIER | 0.2445 | -48° | - |
-| 26 | Team 27 | COTON | 0.2417 | -60° | - |
-| 27 | Team 26 | MYRTILLE | 0.2369 | +30° | - |
-| 28 | Team 10 | LAVANDE | 0.2328 | 0° | - |
-| 29 | Team 5 | MENTHE | 0.2303 | -60° | - |
-| 30 | Team ? | SAPIN | 0.2291 | -30° | - |
-| 31 | Team ? | JASMIN | 0.2277 | -48° | - |
-| 32 | Team 38 | ERABLE | 0.2163 | -57° | - |
-| 33 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
-| 34 | Team 34 | GLYCINE | 0.2038 | +30° | - |
+| 8 | Team ? | TILLEUL | 0.2873 | -33° | - |
+| 9 | Team 13 | GINGEMBRE | 0.2845 | -39° | - |
+| 10 | Team ? | BOULEAU | 0.2844 | -24° | - |
+| 11 | Team 14 | VANILLE | 0.2827 | -18° | - |
+| 12 | Team ? | PIVOINE | 0.2819 | -15° | - |
+| 13 | Team 18 | BASILIC | 0.2793 | -39° | - |
+| 14 | Team 24 | NOYER | 0.2737 | +15° | - |
+| 15 | Team ? | BAMBOU | 0.2693 | -33° | - |
+| 16 | Team ? | MIMOSA | 0.2687 | -45° | - |
+| 17 | Team 40 | PEUPLIER | 0.2659 | -24° | - |
+| 18 | Team ? | POIVRIER | 0.2649 | +3° | - |
+| 19 | Team 9 | CANNELLE | 0.2633 | -54° | - |
+| 20 | Team ? | OLIVIER | 0.2620 | -57° | - |
+| 21 | Team 2 | SAFRAN | 0.2619 | -60° | - |
+| 22 | Team 52 | ANIS | 0.2602 | -39° | - |
+| 23 | Team 29 | LILAS | 0.2595 | -24° | - |
+| 24 | Team 7 | NOISETTE | 0.2568 | -57° | - |
+| 25 | Team ? | PECHER | 0.2535 | -42° | - |
+| 26 | Team ? | EBENE | 0.2534 | +36° | - |
+| 27 | Team 19 | ORANGER | 0.2517 | +33° | - |
+| 28 | Team ? | PLATANE | 0.2508 | -33° | - |
+| 29 | Team ? | CUMIN | 0.2484 | -36° | - |
+| 30 | Team 21 | AMANDE | 0.2480 | -42° | - |
+| 31 | Team 35 | ORCHIDEE | 0.2462 | -24° | - |
+| 32 | Team 17 | ROMARIN | 0.2462 | -15° | - |
+| 33 | Team 11 | FIGUIER | 0.2445 | -48° | - |
+| 34 | Team 27 | COTON | 0.2417 | -60° | - |
+| 35 | Team ? | FRAMBOISE | 0.2387 | -33° | - |
+| 36 | Team ? | CHENE | 0.2379 | -60° | - |
+| 37 | Team 26 | MYRTILLE | 0.2369 | +30° | - |
+| 38 | Team 10 | LAVANDE | 0.2328 | 0° | - |
+| 39 | Team 5 | MENTHE | 0.2303 | -60° | - |
+| 40 | Team ? | SAPIN | 0.2291 | -30° | - |
+| 41 | Team ? | JASMIN | 0.2277 | -48° | - |
+| 42 | Team ? | FUSAIN | 0.2261 | -54° | - |
+| 43 | Team ? | CYPRES | 0.2255 | +21° | - |
+| 44 | Team 38 | ERABLE | 0.2163 | -57° | - |
+| 45 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
+| 46 | Team ? | TULIPE | 0.2115 | -45° | - |
+| 47 | Team 34 | GLYCINE | 0.2038 | +30° | - |
+| 48 | Team ? | CITRON* | 0.1719 | +30° | - |
 
-*Remarque sur le score (`0.6752`)* : avec la fonction officielle (`fx=0.5`, pas de `3°`), le meilleur angle testé est `-30°` (`0.6752`). L'angle réel de la trace se situe autour de `-31°` / `-32°` : à pas fin (`0.5°`, `fx=0.5`), le score monte à **`0.7479`**, et en pleine résolution (`fx=1.0`, `-32°`), à **`0.8149`**, ce qui confirme la correspondance et explique les écarts de scores entre équipes selon la rotation, le flou et la résolution.
+*\* `CITRON.png` sur le Drive mesure `336×264` px (60 % de la taille native `560×440`) ; même redimensionnée à `560×440`, elle obtient `0.2720`.*
+
+*Remarque sur le score (`0.6752`)* : avec la fonction officielle (`fx=0.5`, pas de `3°`), le meilleur angle testé est `-30°` (`0.6752`). L'angle réel de la trace se situe autour de `-31°` / `-32°` : à pas fin (`0.5°`, `fx=0.5`), le score monte à **`0.7479`**, et en pleine résolution (`fx=1.0`, `-32°`), à **`0.8149`**. Résultat confirmé de manière indépendante via l'API backend d'un camarade (`47` empreintes : `MUSCADE` à `0.6756`, 2e `TAMARIN` à `0.3528`).
 
 ### Analyse des pièges (faux jumeau / faux doigt)
 

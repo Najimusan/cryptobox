@@ -164,12 +164,13 @@ python tp4_enquete.py
 python tp4_enquete.py --masquer-flag
 ```
 
-### Fonctionnement et méthode de score
+### Fonctionnement, théorie et méthode de score
 
-1. **Chargement Unicode & déduplication** (`_lire_image`, `charger_suspects`) : lit les images en niveaux de gris via `cv2.imdecode`, ignore les traces `300×300` provenant d'autres équipes, et déduplique les empreintes identiques par **SHA-256** puis par couple `(Team, clé)` (privilégiant la résolution native `560×440`).
-2. **Corrélation normalisée OpenCV** (`score_et_position`) : applique exactement l'algorithme de l'énoncé — redimensionnement `fx=0.5, fy=0.5`, rotations de `-60°` à `+60°` par pas de `3°` (`borderMode=BORDER_REPLICATE`), découpage du centre de la trace, puis `cv2.matchTemplate(e, centre, cv2.TM_CCOEFF_NORMED)`.
-3. **Décision par seuil (`0.60`)** : si le meilleur score dépasse `0.60`, la clé du suspect sert à déchiffrer le message volé avec `vigenere_dechiffrer` (importé depuis `cryptobox.py`). Sinon, le cas est classé comme *faux doigt* (`INCONNU`).
-4. **Annotation automatique** (`annoter_coupable`) : sauvegarde une planche côte à côte montrant la zone exacte détectée sur l'empreinte du coupable et la trace tournée à l'angle optimal.
+1. **Principe de `TM_CCOEFF_NORMED`** : cette corrélation croisée normalisée compare la structure locale des crêtes entre le patch central de la trace et chaque empreinte candidate sur une échelle de `-1` (opposition) à `+1` (correspondance parfaite), en restant robuste aux variations globales de luminosité et de contraste du fond gris.
+2. **Pourquoi découper le centre et tester des rotations** : le fond gris de la clé USB et les bordures artificielles créées par `warpAffine` fausseraient la corrélation si on comparait la trace entière. Extraire uniquement le carré central (`[h/4 : 3h/4, w/4 : 3w/4]`) et balayer `-60°` à `+60°` par pas de `3°` compense la rotation du doigt lors du dépôt de la trace.
+3. **Chargement Unicode & déduplication** (`_lire_image`, `charger_suspects`) : lit les images en niveaux de gris via `cv2.imdecode`, ignore les `3` traces `300×300` d'autres équipes, et déduplique les empreintes identiques par **SHA-256** puis par couple `(Team, clé)` (privilégiant la résolution native `560×440`).
+4. **Décision par seuil (`0.60`)** : si le meilleur score dépasse `0.60`, la clé du suspect déchiffre le message volé avec `vigenere_dechiffrer` (importé depuis `cryptobox.py`). Sinon, le cas est classé comme *faux doigt* (`INCONNU`).
+5. **Gestion d'erreurs & annotation automatique** (`main`, `annoter_coupable`) : les erreurs d'arguments, de fichiers absents ou de JSON invalide sont interceptées proprement ; si un coupable est détecté, une planche côte à côte annotée est enregistrée.
 
 ### Tableau de tous les scores (seuil utilisé : `0.60`)
 
@@ -187,7 +188,7 @@ Sur les **48 empreintes uniques complètes** collectées via Discord et le dossi
 | 8 | Team ? | TILLEUL | 0.2873 | -33° | - |
 | 9 | Team 13 | GINGEMBRE | 0.2845 | -39° | - |
 | 10 | Team ? | BOULEAU | 0.2844 | -24° | - |
-| 11 | Team 14 | VANILLE | 0.2827 | -18° | - |
+| 11 | Team 14 (vous) | VANILLE | 0.2827 | -18° | - |
 | 12 | Team ? | PIVOINE | 0.2819 | -15° | - |
 | 13 | Team 18 | BASILIC | 0.2793 | -39° | - |
 | 14 | Team 24 | NOYER | 0.2737 | +15° | - |
@@ -232,8 +233,9 @@ Sur les **48 empreintes uniques complètes** collectées via Discord et le dossi
 
 ### Analyse des pièges (faux jumeau / faux doigt)
 
-- **Pas de piège du *faux doigt*** : l'empreinte de **Team 15 (`MUSCADE`)** dépasse nettement le seuil `0.60` (`0.6752` avec la fonction officielle, `0.8149` en pleine résolution) et sa clé déchiffre le message volé en une phrase française cohérente se terminant par `LE CODE EST ...` *(flag soumis sur BSD.lab, masqué ici)*.
-- **Risque de *faux jumeau* / ressemblance visuelle** : toutes les empreintes de la promo partagent la même structure synthétique globale (boucle ovale centrale, delta inférieur gauche, micro-trous), ce qui rend la comparaison à l'œil nu trompeuse. Le score normalisé `TM_CCOEFF_NORMED` sépare nettement le coupable (`0.6752`) du 2e suspect le plus proche (**Team 3 · `TAMARIN`**, `0.3529`, soit un écart de `0.3223`). *(Si d'autres carnets ou le fichier de police ajoutent de nouvelles équipes avant la clôture, le script peut être relancé pour vérifier la présence éventuelle d'un faux jumeau plus proche de `0.60`.)*
+- **Piège du *faux doigt* : écarté** — l'empreinte de **Team 15 (`MUSCADE`)** dépasse nettement le seuil `0.60` (`0.6752` avec la fonction officielle, `0.7479` à pas fin `0.5°`, `0.8149` en pleine résolution à `-32°`) et sa clé déchiffre le message volé en une phrase française cohérente se terminant par `LE CODE EST ...` *(flag soumis sur BSD.lab, masqué ici)*.
+- **Piège du *faux jumeau* / ressemblance visuelle : analysé** — toutes les empreintes de la promo partagent la même morphologie globale (boucle centrale ovale, delta inférieur gauche, micro-bruit blanc), ce qui rend une identification à l'œil nu trompeuse. Parmi les **48 empreintes uniques** testées, le 2e meilleur score est **`Team 3 · TAMARIN`** à **`0.3529`** (écart très net de **`0.3223`** sous `Team 15`) : visuellement très ressemblante, elle s'en distingue pourtant par une cicatrice diagonale sous le cœur absente chez `Team 15` et `trace.png`, ainsi que par un score très inférieur à `0.60`. Aucune autre empreinte n'approche le seuil *(le script peut être relancé sur d'éventuels fichiers complémentaires si un fichier de police est publié)*.
+- **Pourquoi le score reste inférieur à `1.0`** : la trace est floue, partielle et tournée d'un angle réel compris entre `-30°` et `-33°` (`~-31°/-32°`), ce qui réduit légèrement le score sur la grille au pas de `3°` tout en laissant une marge large au-dessus de `0.60`.
 
 ### Bonus · Empreinte du coupable annotée
 

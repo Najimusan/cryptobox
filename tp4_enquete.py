@@ -195,7 +195,9 @@ def annoter_coupable(chemin_empreinte, chemin_trace, rect_orig, angle, score_val
     fx = max(pad, (canvas_w - tw_txt) // 2)
     cv2.putText(canvas, footer_txt, (fx, canvas_h - 17), font, 0.50, (80, 220, 100), 1, cv2.LINE_AA)
 
-    os.makedirs(os.path.dirname(sortie), exist_ok=True)
+    dossier_sortie = os.path.dirname(sortie)
+    if dossier_sortie:
+        os.makedirs(dossier_sortie, exist_ok=True)
     _ecrire_image(sortie, canvas)
     return sortie
 
@@ -290,7 +292,11 @@ def main():
     parser.add_argument("--annot", default=os.path.join("screenshots", "tp4_coupable_annote.png"))
     parser.add_argument("--masquer-flag", action="store_true", help="Masque le code final dans la sortie")
     args = parser.parse_args()
-    analyser_enquete(args.trace, args.suspects, MESSAGE_VOLE_TEAM14, args.annot, args.masquer_flag)
+    try:
+        analyser_enquete(args.trace, args.suspects, MESSAGE_VOLE_TEAM14, args.annot, args.masquer_flag)
+    except (ValueError, FileNotFoundError, IsADirectoryError, PermissionError, OSError, json.JSONDecodeError) as err:
+        print(f"[Erreur] {err}")
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

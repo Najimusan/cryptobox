@@ -220,7 +220,7 @@ Sur les **48 empreintes uniques complètes** collectées auprès des autres équ
 | 40 | Team 36 | SAPIN | 0.2291 | -30° | - |
 | 41 | Team ? | JASMIN | 0.2277 | -48° | - |
 | 42 | Team 46 | FUSAIN | 0.2261 | -54° | - |
-| 43 | Team ? | CYPRES | 0.2255 | +21° | - |
+| 43 | Team 41 | CYPRES | 0.2255 | +21° | - |
 | 44 | Team 38 | ERABLE | 0.2163 | -57° | - |
 | 45 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
 | 46 | Team ? | TULIPE | 0.2115 | -45° | - |

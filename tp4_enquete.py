@@ -83,13 +83,13 @@ def _parser_nom_suspect(nom_fichier, metadata):
     stem = os.path.splitext(nom_fichier)[0].strip()
     # Ex: "Team 15 · clé MUSCADE", "Team14(vous)·cléVANILLE", "Team 34 clé GLYCINE"
     m_team = re.match(
-        r"^(?:team[_\-\s]*)?(\d+)(?:\s*\(vous\))?[_\-\s·.]*(?:cl[eé][_\-\s]*)?([A-Za-z]+)$",
+        r"^(?:team[_\-\s]*)?(\d+)(?:\s*\((?:vous|nous)\))?[_\-\s·.]*(?:cl[eé][_\-\s]*)?([A-Za-z]+)$",
         stem,
         re.IGNORECASE,
     )
     if m_team:
-        vous = " (vous)" if "(vous)" in stem.lower() else ""
-        return f"Team {m_team.group(1)}{vous}", m_team.group(2).upper()
+        nous = " (nous)" if "(vous)" in stem.lower() or "(nous)" in stem.lower() else ""
+        return f"Team {m_team.group(1)}{nous}", m_team.group(2).upper()
 
     # Ex: "clé ACACIA", "clé OLIVIER", "clé SAPIN"
     m_cle = re.match(r"^cl[eé][_\-\s]+([A-Za-z]+)$", stem, re.IGNORECASE)

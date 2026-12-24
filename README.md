@@ -168,13 +168,13 @@ python tp4_enquete.py --masquer-flag
 
 1. **Principe de `TM_CCOEFF_NORMED`** : cette corrélation croisée normalisée compare la structure locale des crêtes entre le patch central de la trace et chaque empreinte candidate sur une échelle de `-1` (opposition) à `+1` (correspondance parfaite), en restant robuste aux variations globales de luminosité et de contraste du fond gris.
 2. **Pourquoi découper le centre et tester des rotations** : le fond gris de la clé USB et les bordures artificielles créées par `warpAffine` fausseraient la corrélation si on comparait la trace entière. Extraire uniquement le carré central (`[h/4 : 3h/4, w/4 : 3w/4]`) et balayer `-60°` à `+60°` par pas de `3°` compense la rotation du doigt lors du dépôt de la trace.
-3. **Chargement Unicode & déduplication** (`_lire_image`, `charger_suspects`) : lit les images en niveaux de gris via `cv2.imdecode`, ignore les `3` traces `300×300` d'autres équipes, et déduplique les empreintes identiques par **SHA-256** puis par couple `(Team, clé)` (privilégiant la résolution native `560×440`).
+3. **Chargement Unicode, recadrage & déduplication** (`_lire_image`, `score_et_position`, `charger_suspects`) : lit les images en niveaux de gris via `cv2.imdecode`, rogne automatiquement le bandeau texte inférieur de `72 px` présent sur les images du fichier officiel (`632×440` → `560×440`) pour éviter tout faux pic de corrélation sur le texte `Team XX`, ignore les traces `300×300` et déduplique par **SHA-256** puis par couple `(Team, clé)`.
 4. **Décision par seuil (`0.60`)** : si le meilleur score dépasse `0.60`, la clé du suspect déchiffre le message volé avec `vigenere_dechiffrer` (importé depuis `cryptobox.py`). Sinon, le cas est classé comme *faux doigt* (`INCONNU`).
 5. **Gestion d'erreurs & annotation automatique** (`main`, `annoter_coupable`) : les erreurs d'arguments, de fichiers absents ou de JSON invalide sont interceptées proprement ; si un coupable est détecté, une planche côte à côte annotée est enregistrée.
 
 ### Tableau de tous les scores (seuil utilisé : `0.60`)
 
-Sur les **48 empreintes uniques complètes** collectées auprès des autres équipes de la promo (les `3` traces `300×300` et les doublons identiques ont été exclus) :
+Analyse complète des **49 équipes officielles** du fichier de police publié pour la promo (empreintes `560×440` après retrait du bandeau `Team XX`) :
 
 | # | Team | Clé Vigenère | Score (`TM_CCOEFF_NORMED`) | Angle | Statut |
 |---:|---|---|---:|---:|---|
@@ -185,7 +185,7 @@ Sur les **48 empreintes uniques complètes** collectées auprès des autres équ
 | 5 | Team 43 | ACACIA | 0.3022 | -30° | - |
 | 6 | Team 49 | PIMENT | 0.2982 | -27° | - |
 | 7 | Team 42 | SEQUOIA | 0.2949 | -9° | - |
-| 8 | Team ? | TILLEUL | 0.2873 | -33° | - |
+| 8 | Team 48 | TILLEUL | 0.2873 | -33° | - |
 | 9 | Team 13 | GINGEMBRE | 0.2845 | -39° | - |
 | 10 | Team 39 | BOULEAU | 0.2844 | -24° | - |
 | 11 | Team 14 (nous) | VANILLE | 0.2827 | -18° | - |
@@ -193,48 +193,47 @@ Sur les **48 empreintes uniques complètes** collectées auprès des autres équ
 | 13 | Team 18 | BASILIC | 0.2793 | -39° | - |
 | 14 | Team 24 | NOYER | 0.2737 | +15° | - |
 | 15 | Team 28 | BAMBOU | 0.2693 | -33° | - |
-| 16 | Team ? | MIMOSA | 0.2687 | -45° | - |
+| 16 | Team 31 | MIMOSA | 0.2687 | -45° | - |
 | 17 | Team 40 | PEUPLIER | 0.2659 | -24° | - |
-| 18 | Team ? | POIVRIER | 0.2649 | +3° | - |
+| 18 | Team 20 | POIVRIER | 0.2649 | +3° | - |
 | 19 | Team 9 | CANNELLE | 0.2633 | -54° | - |
 | 20 | Team 4 | OLIVIER | 0.2620 | -57° | - |
 | 21 | Team 2 | SAFRAN | 0.2619 | -60° | - |
 | 22 | Team 52 | ANIS | 0.2602 | -39° | - |
 | 23 | Team 29 | LILAS | 0.2595 | -24° | - |
 | 24 | Team 7 | NOISETTE | 0.2568 | -57° | - |
-| 25 | Team 22 | PECHER | 0.2535 | -42° | - |
-| 26 | Team 44 | EBENE | 0.2534 | +36° | - |
-| 27 | Team 19 | ORANGER | 0.2517 | +33° | - |
-| 28 | Team ? | PLATANE | 0.2508 | -33° | - |
-| 29 | Team 51 | CUMIN | 0.2484 | -36° | - |
-| 30 | Team 21 | AMANDE | 0.2480 | -42° | - |
-| 31 | Team 35 | ORCHIDEE | 0.2462 | -24° | - |
-| 32 | Team 17 | ROMARIN | 0.2462 | -15° | - |
-| 33 | Team 11 | FIGUIER | 0.2445 | -48° | - |
-| 34 | Team 27 | COTON | 0.2417 | -60° | - |
-| 35 | Team ? | FRAMBOISE | 0.2387 | -33° | - |
-| 36 | Team ? | CHENE | 0.2379 | -60° | - |
-| 37 | Team 26 | MYRTILLE | 0.2369 | +30° | - |
-| 38 | Team 10 | LAVANDE | 0.2328 | 0° | - |
-| 39 | Team 5 | MENTHE | 0.2303 | -60° | - |
-| 40 | Team 36 | SAPIN | 0.2291 | -30° | - |
-| 41 | Team ? | JASMIN | 0.2277 | -48° | - |
-| 42 | Team 46 | FUSAIN | 0.2261 | -54° | - |
-| 43 | Team 41 | CYPRES | 0.2255 | +21° | - |
-| 44 | Team 38 | ERABLE | 0.2163 | -57° | - |
-| 45 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
-| 46 | Team ? | TULIPE | 0.2115 | -45° | - |
-| 47 | Team 34 | GLYCINE | 0.2038 | +30° | - |
-| 48 | Team 1 | CITRON* | 0.1719 | +30° | - |
-
-*\* L'image récupérée pour `CITRON` (`Team 1`) mesure `336×264` px (60 % de la taille native `560×440`) ; même redimensionnée à `560×440`, elle obtient `0.2720`.*
+| 25 | Team 1 | CITRON | 0.2566 | -21° | - |
+| 26 | Team 22 | PECHER | 0.2535 | -42° | - |
+| 27 | Team 44 | EBENE | 0.2534 | +36° | - |
+| 28 | Team 19 | ORANGER | 0.2517 | +33° | - |
+| 29 | Team 8 | PLATANE | 0.2508 | -33° | - |
+| 30 | Team 51 | CUMIN | 0.2484 | -36° | - |
+| 31 | Team 21 | AMANDE | 0.2480 | -42° | - |
+| 32 | Team 35 | ORCHIDEE | 0.2462 | -24° | - |
+| 33 | Team 17 | ROMARIN | 0.2462 | -15° | - |
+| 34 | Team 11 | FIGUIER | 0.2445 | -48° | - |
+| 35 | Team 47 | HETRE | 0.2420 | -9° | - |
+| 36 | Team 27 | COTON | 0.2417 | -60° | - |
+| 37 | Team 25 | FRAMBOISE | 0.2387 | -33° | - |
+| 38 | Team 37 | CHENE | 0.2379 | -60° | - |
+| 39 | Team 26 | MYRTILLE | 0.2369 | +30° | - |
+| 40 | Team 10 | LAVANDE | 0.2328 | 0° | - |
+| 41 | Team 5 | MENTHE | 0.2303 | -60° | - |
+| 42 | Team 36 | SAPIN | 0.2291 | -30° | - |
+| 43 | Team 30 | JASMIN | 0.2277 | -48° | - |
+| 44 | Team 46 | FUSAIN | 0.2261 | -54° | - |
+| 45 | Team 41 | CYPRES | 0.2255 | +21° | - |
+| 46 | Team 38 | ERABLE | 0.2163 | -57° | - |
+| 47 | Team 50 | CORIANDRE | 0.2147 | -30° | - |
+| 48 | Team 33 | TULIPE | 0.2115 | -45° | - |
+| 49 | Team 34 | GLYCINE | 0.2038 | +30° | - |
 
 *Remarque sur le score (`0.6752`)* : avec la fonction officielle (`fx=0.5`, pas de `3°`), le meilleur angle testé est `-30°` (`0.6752`). L'angle réel de la trace se situe autour de `-31°` / `-32°` : à pas fin (`0.5°`, `fx=0.5`), le score monte à **`0.7479`**, et en pleine résolution (`fx=1.0`, `-32°`), à **`0.8149`**. Résultat confirmé de manière indépendante via l'API backend d'un camarade (`47` empreintes : `MUSCADE` à `0.6756`, 2e `TAMARIN` à `0.3528`).
 
 ### Analyse des pièges (faux jumeau / faux doigt)
 
 - **Piège du *faux doigt* : écarté** — l'empreinte de **Team 15 (`MUSCADE`)** dépasse nettement le seuil `0.60` (`0.6752` avec la fonction officielle, `0.7479` à pas fin `0.5°`, `0.8149` en pleine résolution à `-32°`) et sa clé déchiffre le message volé en une phrase française cohérente se terminant par `LE CODE EST ...` *(flag soumis sur BSD.lab, masqué ici)*.
-- **Piège du *faux jumeau* / ressemblance visuelle : analysé** — toutes les empreintes de la promo partagent la même morphologie globale (boucle centrale ovale, delta inférieur gauche, micro-bruit blanc), ce qui rend une identification à l'œil nu trompeuse. Parmi les **48 empreintes uniques** testées, le 2e meilleur score est **`Team 3 · TAMARIN`** à **`0.3529`** (écart très net de **`0.3223`** sous `Team 15`) : visuellement très ressemblante, elle s'en distingue pourtant par une cicatrice diagonale sous le cœur absente chez `Team 15` et `trace.png`, ainsi que par un score très inférieur à `0.60`. Aucune autre empreinte n'approche le seuil *(le script peut être relancé sur d'éventuels fichiers complémentaires si un fichier de police est publié)*.
+- **Piège du *faux jumeau* / ressemblance visuelle : écarté sur toute la promo** — les **49 équipes officielles** ont toutes été comparées. Toutes les empreintes partagent la même morphologie globale (boucle centrale ovale, delta inférieur gauche, micro-bruit blanc), mais aucune empreinte tierce n'approche `0.60` : le 2e meilleur score reste **`Team 3 · TAMARIN`** à **`0.3529`** (écart net de **`0.3223`** sous `Team 15`), qui présente d'ailleurs une cicatrice diagonale sous le cœur absente chez `Team 15` et `trace.png`.
 - **Pourquoi le score reste inférieur à `1.0`** : la trace est floue, partielle et tournée d'un angle réel compris entre `-30°` et `-33°` (`~-31°/-32°`), ce qui réduit légèrement le score sur la grille au pas de `3°` tout en laissant une marge large au-dessus de `0.60`.
 
 ### Bonus · Empreinte du coupable annotée

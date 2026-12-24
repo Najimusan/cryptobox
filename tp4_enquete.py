@@ -20,6 +20,8 @@ VTOTCREI."""
 
 def score_et_position(trace, empreinte):
     """Compare la trace (centre apres rotation -60..+60 par pas de 3) a une empreinte."""
+    if empreinte.shape == (632, 440):
+        empreinte = empreinte[:560, :]
     t = cv2.resize(trace, None, fx=0.5, fy=0.5)
     e = cv2.resize(empreinte, None, fx=0.5, fy=0.5)
     h, w = t.shape
@@ -161,6 +163,9 @@ def annoter_coupable(chemin_empreinte, chemin_trace, rect_orig, angle, score_val
         raise FileNotFoundError("Impossible de relire les images pour l'annotation.")
 
     eh, ew = emp_bgr.shape[:2]
+    if (eh, ew) == (632, 440):
+        emp_bgr = emp_bgr[:560, :]
+        eh = 560
     x, y, w, h = rect_orig
     cv2.rectangle(emp_bgr, (x, y), (x + w, y + h), (40, 200, 40), 3)
 
